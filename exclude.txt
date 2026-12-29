@@ -1,2 +1,4 @@
-# 每行填写一个仓库名。集中同步接管前保留独立工作流。
+# 每行一个仓库名。保留独立工作流和开发分支，不修改 Actions 或同步代码。
 OPPO-Pad-Mini-macOS-Release
+stats
+oh-my-cv
