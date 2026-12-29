@@ -25,6 +25,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
-          SYNC_TOKEN_2: ${{ secrets.FORK_SYNC_TOKEN_2 }}
           DRY_RUN: ${{ inputs.dry_run || false }}
         run: python3 sync.py

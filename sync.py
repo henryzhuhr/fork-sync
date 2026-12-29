@@ -5,8 +5,12 @@ import sys
 from urllib.parse import quote
 
 OWNER = "henryzhuhr"
-tokens = list(filter(None, [os.environ.pop(k, "") for k in ("SYNC_TOKEN", "SYNC_TOKEN_2")]))
-write = bool(tokens) and os.getenv("DRY_RUN") != "true"
+token = os.environ.pop("SYNC_TOKEN", "")
+write = bool(token) and os.getenv("DRY_RUN") != "true"
+
+
+def public(repo):
+    return repo.get("visibility") == "public" and repo.get("private") is False
 
 
 def api(path, *args, token=None):
@@ -27,8 +31,9 @@ def sync(repo):
         return "跳过", "已排除、归档或停用"
     info = api(path)
     parent = info.get("parent")
-    if not parent or info["owner"]["login"] != OWNER:
-        return "跳过", "未确认上游或所有者"
+    if not (public(info) and info.get("fork") and parent and public(parent)
+            and info["owner"]["login"] == OWNER):
+        return "跳过", "未确认公开 Fork、公开上游或所有者"
     branch = info["default_branch"]
     upstream = parent["full_name"]
     target = api(f"repos/{upstream}/commits/{quote(parent['default_branch'], safe='')}")["sha"]
@@ -48,14 +53,8 @@ def sync(repo):
         return "跳过", "无法确认可快进"
     if not write:
         return "可同步", str(diff["ahead_by"])
-    for index, token in enumerate(tokens):
-        try:
-            result = api(f"{path}/git/refs/{ref}", "-X", "PATCH", "-f", f"sha={target}",
-                         "-F", "force=false", token=token)
-            break
-        except RuntimeError as error:
-            if index + 1 == len(tokens) or not any(code in str(error) for code in ("HTTP 403", "HTTP 404")):
-                raise
+    result = api(f"{path}/git/refs/{ref}", "-X", "PATCH", "-f", f"sha={target}",
+                 "-F", "force=false", token=token)
     if result["object"]["sha"] != target:
         raise RuntimeError("更新结果不匹配")
     return "已同步", f"{base[:8]} → {target[:8]}"
@@ -65,7 +64,7 @@ excluded = {s.strip().lower() for s in open("exclude.txt") if s.strip() and not 
 pages = api(f"users/{OWNER}/repos?type=owner&per_page=100", "--paginate", "--slurp")
 rows = ["## " + ("快进同步" if write else "只读检查"), "", "| Fork | 状态 | 详情 |", "|---|---|---|"]
 failed = 0
-for repo in [r for page in pages for r in page if r["fork"]]:
+for repo in [r for page in pages for r in page if r["fork"] and public(r)]:
     try:
         status, detail = sync(repo)
     except (RuntimeError, KeyError, ValueError, IndexError) as error:
