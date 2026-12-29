@@ -1,0 +1,29 @@
+name: Fork sync
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 仅检查
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 检查并同步默认分支
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: python3 sync.py

@@ -1,0 +1,2 @@
+# 每行填写一个仓库名。集中同步接管前保留独立工作流。
+OPPO-Pad-Mini-macOS-Release
