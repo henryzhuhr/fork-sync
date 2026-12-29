@@ -1,7 +1,7 @@
 name: Fork sync
 on:
   schedule:
-    - cron: '17 0 * * *'
+    - cron: '0 21 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
